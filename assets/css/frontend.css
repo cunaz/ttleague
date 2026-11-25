@@ -1243,6 +1243,20 @@
 	background: var(--ttl-soft);
 }
 
+.ttl-subscribe--compact {
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+
+.ttl-subscribe--compact > summary {
+	width: fit-content;
+	padding-block: 0.6rem;
+	color: var(--ttl-muted);
+	font-size: var(--ttl-small);
+	cursor: pointer;
+}
+
 .ttl .ttl-subscribe .ttl-section__title {
 	margin-block-end: 0.4rem;
 }

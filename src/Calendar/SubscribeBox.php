@@ -25,11 +25,12 @@ final class SubscribeBox {
 	private const ICON = '<svg class="ttl-subscribe__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 3v4M16 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 13v5M9.5 15.5h5"/></svg>';
 
 	/**
-	 * @param string $url  https://-Adresse des Feeds.
-	 * @param string $text Ein Satz Erklärung.
-	 * @param string $id   Anker des Abschnitts und Präfix der IDs.
+	 * @param string $url     https://-Adresse des Feeds.
+	 * @param string $text    Ein Satz Erklärung.
+	 * @param string $id      Anker des Abschnitts und Präfix der IDs.
+	 * @param bool   $compact Als geschlossene Zeile unter dem Spielplan anzeigen.
 	 */
-	public static function render( string $url, string $text, string $id = 'ttl-kalender' ): string {
+	public static function render( string $url, string $text, string $id = 'ttl-kalender', bool $compact = false ): string {
 		if ( function_exists( 'wp_enqueue_script' ) ) {
 			wp_enqueue_script( Calendar::SCRIPT );
 		}
@@ -56,6 +57,10 @@ final class SubscribeBox {
 			. '<span class="ttl-subscribe__status" role="status" aria-live="polite"></span>'
 			. '</div>';
 
+		if ( $compact ) {
+			return '<details class="ttl-subscribe ttl-subscribe--compact" id="' . esc_attr( $id ) . '"><summary id="' . esc_attr( $id . '-title' ) . '">'
+				. esc_html__( 'Kalender abonnieren', 'ttleague' ) . '</summary>' . $body . '</details>';
+		}
 		return Html::section( __( 'Kalender abonnieren', 'ttleague' ), $body, 'ttl-section--subscribe ttl-subscribe', $id );
 	}
 }
