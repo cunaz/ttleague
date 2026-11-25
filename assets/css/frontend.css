@@ -812,6 +812,33 @@
 	white-space: nowrap;
 }
 
+.ttl-section--matrix .ttl-scroll {
+	position: relative;
+}
+
+.ttl-team-honours {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.ttl-team-honours li {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.25rem;
+	padding-block: 0.45rem;
+	border-block-end: 1px solid var(--ttl-line);
+}
+
+.ttl-team-honours li > span {
+	color: var(--ttl-muted);
+}
+
+.ttl-team-honours a {
+	overflow-wrap: anywhere;
+}
+
 /* Spielerprofil */
 
 .ttl-analysis thead .ttl-col-class {

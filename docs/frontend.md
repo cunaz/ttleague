@@ -98,7 +98,7 @@ Editor: `assets/js/editor.js` registriert alle Blöcke (auch `ttleague/documents
 | `Seasons` | Saisons, aktive Saison, `SeasonRules` aus `rules_json` |
 | `Championship` | pro Saison: Gruppen mit berechneter Tabelle, Teams, Begegnungen mit Satzsummen; `standings()` als reine Funktion |
 | `MatchReports` | Kopf, Lokal, Aufstellungen mit Klassierung und Ersatz, Spiele in Spielfolge (Slots aus `GameOrder`), Summen |
-| `Teams` | Stammspieler und gebundene Spieler, Captains, Heimlokal, Einsatzmatrix (`Teams::matrix()` als reine Funktion) |
+| `Teams` | Stammspieler und gebundene Spieler, Captains, Heimlokal, Einsatzmatrix (`Teams::matrix()` als reine Funktion), frühere Podestplätze derselben Club- und Mannschaftsnummer mit Link zur Abschlusstabelle |
 | `Clubs` | Clubliste einer Saison, Club-Detail mit Teams, Lokalen (Anspielzeiten der Heimteams), Funktionen (Name und `person_id`, keine Kontaktdaten), Spielern |
 | `Players` | Spielerliste einer Saison mit Wertungszahl, Suche (Name mit und ohne Umlaut-Ausschreibung, Lizenznummer), Lookup per Lizenz |
 | `PlayerProfile` | Klassierung pro Saison, Wertungszahl, Verlauf, alle Spiele aus Spielersicht; `balance()` und `classification_analysis()` als reine Funktionen |

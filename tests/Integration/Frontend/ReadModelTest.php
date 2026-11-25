@@ -110,6 +110,43 @@ final class ReadModelTest extends IntegrationTestCase {
 		self::assertNull( $this->model->championship->team_by_slug( $this->ids['season_new'], 'gibt-es-nicht' ) );
 	}
 
+	public function test_team_podium_follows_club_and_number_across_archived_seasons(): void {
+		$club = $this->ids['club_seefeld'];
+		$this->db->update( 'team', array( 'name' => 'Alte Bezeichnung I' ), array( 'id' => $this->ids['team_old_see'] ) );
+		self::assertSame(
+			array(
+				array(
+					'season_name' => '2025/26',
+					'season_slug' => '2025-26',
+					'group_name'  => 'Gruppe A',
+					'group_slug'  => 'a',
+					'rank'        => 1,
+					'shared'      => false,
+				),
+			),
+			$this->model->teams->achievements( $club, 1, '2026-08-01' )
+		);
+		self::assertSame( array(), $this->model->teams->achievements( $club, 1, '2025-08-01' ) );
+		self::assertSame( array(), $this->model->teams->achievements( $club, 2, '2027-08-01' ), 'Aktive Saison bleibt aussen vor.' );
+		$this->db->update( 'season', array( 'status' => 'archived' ), array( 'id' => $this->ids['season_new'] ) );
+		$places = $this->model->teams->achievements( $club, 2, '2027-08-01' );
+		self::assertSame( array( '2026/27' ), array_column( $places, 'season_name' ) );
+		self::assertSame( 1, $places[0]['rank'] );
+		self::assertTrue( $places[0]['shared'] );
+	}
+
+	public function test_team_podium_skips_withdrawals_and_unfinished_tables(): void {
+		$club = $this->ids['club_seefeld'];
+		$this->db->update( 'team', array( 'status' => 'withdrawn' ), array( 'id' => $this->ids['team_old_see'] ) );
+		self::assertSame( array(), $this->model->teams->achievements( $club, 1, '2026-08-01' ) );
+
+		$this->db->update( 'team', array( 'status' => 'active' ), array( 'id' => $this->ids['team_old_see'] ) );
+		foreach ( array( 'provisional', 'scheduled', 'cancelled' ) as $status ) {
+			$this->db->update( 'fixture', array( 'status' => $status ), array( 'id' => $this->ids['fixture_old'] ) );
+			self::assertSame( array(), $this->model->teams->achievements( $club, 1, '2026-08-01' ), $status );
+		}
+	}
+
 	public function test_match_report_lineup_games_and_totals(): void {
 		$report = $this->model->reports->get( $this->ids['fixture_1'] );
 		self::assertSame( 'MM', $report['kind'] );

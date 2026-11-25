@@ -46,6 +46,49 @@ final class Teams {
 	}
 
 	/**
+	 * Podestplätze der Mannschaft in den abgeschlossenen Meisterschaften vor der betrachteten Saison.
+	 *
+	 * @return list<array{season_name:string,season_slug:string,group_name:string,group_slug:string,rank:int,shared:bool}>
+	 */
+	public function achievements( int $club_id, int $number, string $before ): array {
+		return $this->cache->remember(
+			'team_achievements',
+			array( $club_id, $number, $before ),
+			function () use ( $club_id, $number, $before ): array {
+				$teams  = $this->db->get_results(
+					"SELECT t.id, s.id AS season_id, s.name, s.slug
+					FROM {$this->db->table( 'team' )} t JOIN {$this->db->table( 'season' )} s ON s.id = t.season_id
+					WHERE t.club_id = %d AND t.number = %d AND t.status <> 'withdrawn'
+						AND s.status = 'archived' AND s.end_date < %s
+					ORDER BY s.start_date DESC, s.id DESC",
+					array( $club_id, $number, $before )
+				);
+				$places = array();
+				foreach ( $teams as $team ) {
+					foreach ( $this->championship->season( (int) $team['season_id'] )['groups'] as $group ) {
+						if ( $group['has_provisional'] || $group['played'] !== $group['total'] || 0 === $group['played'] ) {
+							continue;
+						}
+						foreach ( $group['standings'] as $standing ) {
+							if ( $standing['team_id'] === (int) $team['id'] && $standing['rank'] <= 3 && $standing['played'] > 0 ) {
+								$places[] = array(
+									'season_name' => (string) $team['name'],
+									'season_slug' => (string) $team['slug'],
+									'group_name'  => $group['name'],
+									'group_slug'  => $group['slug'],
+									'rank'        => $standing['rank'],
+									'shared'      => $standing['shared'],
+								);
+							}
+						}
+					}
+				}
+				return $places;
+			}
+		);
+	}
+
+	/**
 	 * Einsatzmatrix aus Aufstellungen: pro gespielte Begegnung «S» (Stammspieler), «E» (Ersatz)
 	 * oder «-» (nicht eingesetzt). Reine Funktion.
 	 *

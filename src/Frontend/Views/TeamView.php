@@ -99,8 +99,33 @@ final class TeamView extends View {
 		$out    .= Html::section( __( 'Spielplan und Resultate', 'ttleague' ), ( new Schedule( $this->urls ) )->render( $fixtures, $data['teams'], $season['slug'], $team['id'], $caption ), 'ttl-section--schedule', 'ttl-spielplan' );
 		$out    .= $this->subscribe( $season, $team );
 		$out    .= Html::section( __( 'Stammspieler', 'ttleague' ), $this->roster( $details['roster'] ), 'ttl-section--roster', 'ttl-stammspieler' );
+		$out    .= $this->achievements( $season, $team );
 		$out    .= Html::section( __( 'Einsätze', 'ttleague' ), $this->matrix( $details['matrix'], $data['teams'], $team ), 'ttl-section--matrix', 'ttl-einsaetze' );
 		return $out;
+	}
+
+	/**
+	 * Podestplätze derselben Mannschaft in abgeschlossenen Meisterschaften.
+	 *
+	 * @param array<string,mixed> $season Saison der Teamseite.
+	 * @param array<string,mixed> $team   Mannschaft.
+	 */
+	private function achievements( array $season, array $team ): string {
+		$results = $this->model->teams->achievements( $team['club_id'], $team['number'], $season['start_date'] );
+		if ( array() === $results ) {
+			return '';
+		}
+
+		$items = '';
+		foreach ( $results as $result ) {
+			/* translators: %d: Rang in der Abschlusstabelle. */
+			$rank = sprintf( $result['shared'] ? __( '%d. Rang (geteilt)', 'ttleague' ) : __( '%d. Rang', 'ttleague' ), $result['rank'] );
+			$url  = $this->urls->group( $result['season_slug'], $result['group_slug'] ) . '#ttl-tabelle-title';
+
+			$items .= '<li><span>' . esc_html( $result['season_name'] ) . '</span><strong>' . esc_html( $rank ) . '</strong>'
+				. Html::link( $url, $result['group_name'] ) . '</li>';
+		}
+		return Html::section( __( 'Frühere Podestplätze', 'ttleague' ), '<ul class="ttl-team-honours">' . $items . '</ul>', 'ttl-section--honours', 'ttl-erfolge' );
 	}
 
 	/**
