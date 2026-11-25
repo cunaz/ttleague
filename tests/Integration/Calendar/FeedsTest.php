@@ -198,18 +198,43 @@ final class FeedsTest extends IntegrationTestCase {
 	}
 
 	public function test_player_feed_follows_substitute_appearances(): void {
-		// Sara Vorlage ist nicht gemeldet, spielte aber als Ersatz für Seefeld 1.
-		$feed = $this->feeds->player( 90004 );
-		self::assertSame(
-			array( 'fixture-' . $this->ids['fixture_1'], 'fixture-' . $this->ids['fixture_4'], 'fixture-' . $this->ids['fixture_5'], 'fixture-' . $this->ids['fixture_7'] ),
-			$this->keys( $feed )
-		);
+		// Sara Vorlage gehört keinem Stammteam an und hat für Seefeld 1 einmal ausgeholfen.
+		$feed    = $this->feeds->player( 90004 );
+		$fixture = 'fixture-' . $this->ids['fixture_1'];
+		self::assertSame( array( $fixture ), $this->keys( $feed ) );
+
+		$this->seeder->roster( $this->ids['team_see'], array( $this->ids['player_vorlage'] ), 'bound' );
+		self::assertSame( array( $fixture ), $this->keys( $feed ), 'Auch nach der Bindung zählt nur die Begegnung mit Einsatz.' );
 
 		// Jürg Müsterli ist gemeldet, aber ohne Team: leerer, gültiger Kalender.
 		$empty = $this->feeds->player( 90016 );
 		self::assertNotNull( $empty );
 		self::assertSame( array(), $this->keys( $empty ) );
 		self::assertStringContainsString( "END:VTIMEZONE\r\nEND:VCALENDAR\r\n", $this->ics( $empty ) );
+	}
+
+	public function test_cup_substitute_gets_only_the_assigned_fixture(): void {
+		// Dieselbe Cup-Paarung nochmals mit vertauschtem Heimrecht und einem Ersatz auf der Gastseite.
+		$entries = $this->db->get_row(
+			"SELECT away_entry_id AS home_entry_id, home_entry_id AS away_entry_id FROM {$this->db->table( 'fixture' )} WHERE id = %d",
+			array( $this->ids['cup_fixture'] )
+		);
+		$return  = $this->seeder->fixture( $this->ids['cup_a'], $entries + array( 'scheduled_at' => '2027-01-05 20:00:00' ) );
+		$this->db->insert(
+			'lineup',
+			array(
+				'fixture_id'    => $return,
+				'side'          => 'away',
+				'slot'          => 'Y',
+				'player_id'     => $this->ids['player_muesterli'],
+				'is_substitute' => 1,
+			)
+		);
+
+		self::assertSame( array( 'fixture-' . $return ), $this->keys( $this->feeds->player( 90016 ) ) );
+		$registered = $this->keys( $this->feeds->player( 90001 ) );
+		self::assertContains( 'fixture-' . $this->ids['cup_fixture'], $registered );
+		self::assertContains( 'fixture-' . $return, $registered, 'Als gemeldeter Cup-Spieler erhält Hans auch den neuen Termin ohne eigenen Aufstellungseintrag.' );
 	}
 
 	public function test_pages_offer_the_subscription(): void {
@@ -255,8 +280,12 @@ final class FeedsTest extends IntegrationTestCase {
 		);
 		self::assertStringNotContainsString( 'webcal://', $club_old );
 
+		// Das Abo der aktiven Saison bleibt sichtbar, auch wenn die nächste Saison schon gemeldet ist.
+		$next = $this->seeder->season( '2027-28', 'planned' );
+		$this->seeder->register( $this->ids['player_muster'], $next, $this->ids['club_seefeld'], 12 );
 		$player = ( new PlayerView( $this->model, $this->urls ) )->render( array( 'player' => 90001 ) );
 		self::assertStringContainsString( 'href="webcal://example.org/kalender/spieler/90001.ics"', $player );
+		self::assertStringContainsString( 'Stammteams, eingetragene Ersatzeinsätze', $player );
 
 		$retired = $this->seeder->player( 'Ruhestand', 'Otto' );
 		$this->seeder->register( $retired, $this->ids['season_old'], $this->ids['club_seefeld'], 6 );

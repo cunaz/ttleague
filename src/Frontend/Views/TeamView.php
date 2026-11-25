@@ -93,11 +93,12 @@ final class TeamView extends View {
 			)
 		);
 
+		$out .= $this->subscribe( $season, $team );
+
 		$fixtures = $this->model->championship->team_fixtures( $season['id'], $team['id'] );
 		/* translators: %s: Mannschaft. */
 		$caption = sprintf( __( 'Spielplan und Resultate %s', 'ttleague' ), $team['name'] );
 		$out    .= Html::section( __( 'Spielplan und Resultate', 'ttleague' ), ( new Schedule( $this->urls ) )->render( $fixtures, $data['teams'], $season['slug'], $team['id'], $caption ), 'ttl-section--schedule', 'ttl-spielplan' );
-		$out    .= $this->subscribe( $season, $team );
 		$out    .= Html::section( __( 'Stammspieler', 'ttleague' ), $this->roster( $details['roster'] ), 'ttl-section--roster', 'ttl-stammspieler' );
 		$out    .= Html::section( __( 'Einsätze', 'ttleague' ), $this->matrix( $details['matrix'], $data['teams'], $team ), 'ttl-section--matrix', 'ttl-einsaetze' );
 		return $out;

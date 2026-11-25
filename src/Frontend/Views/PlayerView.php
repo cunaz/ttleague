@@ -62,11 +62,11 @@ final class PlayerView extends View {
 	 */
 	private function subscribe( array $player, array $seasons ): string {
 		$active = $this->model->seasons->active();
-		if ( null === $active || ( $seasons[0]['season_id'] ?? null ) !== $active['id'] ) {
+		if ( null === $active || ! in_array( $active['id'], array_column( $seasons, 'season_id' ), true ) ) {
 			return '';
 		}
 		/* translators: 1: Name des Spielers, 2: Saison. */
-		$text = sprintf( __( 'Mit einem Abo erscheinen die Begegnungen aller Teams von %1$s und die Gruppen im Ranglistenturnier der Saison %2$s im eigenen Kalender und werden automatisch nachgeführt.', 'ttleague' ), $player['name'], $active['name'] );
+		$text = sprintf( __( 'Der persönliche Kalender von %1$s enthält in der Saison %2$s die Spiele des Stammteams, eingetragene Ersatzeinsätze sowie die eigenen Cup- und Ranglistentermine.', 'ttleague' ), $player['name'], $active['name'] );
 		return SubscribeBox::render( ( new FeedUrls( $this->urls->home() ) )->player( (int) $player['license'] ), $text );
 	}
 

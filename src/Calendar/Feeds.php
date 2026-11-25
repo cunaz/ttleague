@@ -130,7 +130,7 @@ final class Feeds {
 		$id        = (int) $feed['id'];
 		return $this->cache->remember(
 			'ical_' . $feed['type'],
-			array( $id, $season_id ),
+			array( $id, $season_id, Calendar::FORMAT ),
 			function () use ( $feed, $id, $season_id ): array {
 				$rows = array();
 				if ( 'team' === $feed['type'] ) {
@@ -152,57 +152,24 @@ final class Feeds {
 	}
 
 	/**
-	 * Begegnungen aller Teams und Cup-Mannschaften, in denen der Spieler Stammspieler, gebunden,
-	 * gemeldet oder eingesetzt ist, und seine Ranglistenturnier-Gruppen mit Anspielzeit. Gruppen
+	 * Begegnungen des Stammteams und der gemeldeten Cup-Mannschaften, weitere Begegnungen mit
+	 * persönlichem Aufstellungseintrag und eigene Ranglistenturnier-Gruppen mit Anspielzeit. Gruppen
 	 * einer Runde in Planung (Vorschlag der TK, Status «planned») gehören nicht dazu, ebenso
 	 * wenig eine freigegebene Runde, für die sich die Person abgemeldet hat.
 	 *
 	 * @return list<array<string,mixed>>
 	 */
 	private function player_rows( int $player_id, int $season_id ): array {
-		$teams   = $this->db->get_col(
-			"SELECT r.team_id
-			FROM {$this->db->table( 'team_roster' )} r
-			JOIN {$this->db->table( 'team' )} t ON t.id = r.team_id
-			WHERE r.player_id = %d AND t.season_id = %d",
-			array( $player_id, $season_id )
+		$rows = $this->fixtures(
+			"co.season_id = %d AND (
+				EXISTS (SELECT 1 FROM {$this->db->table( 'team_roster' )} r
+					WHERE r.player_id = %d AND r.kind = 'stamm' AND r.team_id IN (f.home_team_id, f.away_team_id))
+				OR %d IN (he.player1_id, he.player2_id, ae.player1_id, ae.player2_id)
+				OR EXISTS (SELECT 1 FROM {$this->db->table( 'lineup' )} l
+					WHERE l.fixture_id = f.id AND l.player_id = %d)
+			)",
+			array( $season_id, $player_id, $player_id, $player_id )
 		);
-		$entries = $this->db->get_col(
-			"SELECT e.id
-			FROM {$this->db->table( 'cup_entry' )} e
-			JOIN {$this->db->table( 'competition' )} co ON co.id = e.competition_id
-			WHERE co.season_id = %d AND ( e.player1_id = %d OR e.player2_id = %d )",
-			array( $season_id, $player_id, $player_id )
-		);
-		foreach ( $this->db->get_results(
-			"SELECT DISTINCT l.side, f.home_team_id, f.away_team_id, f.home_entry_id, f.away_entry_id
-			FROM {$this->db->table( 'lineup' )} l
-			JOIN {$this->db->table( 'fixture' )} f ON f.id = l.fixture_id
-			JOIN {$this->db->table( 'competition' )} co ON co.id = f.competition_id
-			WHERE l.player_id = %d AND co.season_id = %d",
-			array( $player_id, $season_id )
-		) as $row ) {
-			$home      = 'away' !== $row['side'];
-			$teams[]   = $home ? $row['home_team_id'] : $row['away_team_id'];
-			$entries[] = $home ? $row['home_entry_id'] : $row['away_entry_id'];
-		}
-		$teams   = Sql::ids( $teams );
-		$entries = Sql::ids( $entries );
-
-		$rows = array();
-		if ( array() !== $teams || array() !== $entries ) {
-			$where = array();
-			$args  = array( $season_id );
-			if ( array() !== $teams ) {
-				$where[] = 'f.home_team_id IN (' . Sql::ints( $teams ) . ') OR f.away_team_id IN (' . Sql::ints( $teams ) . ')';
-				$args    = array_merge( $args, $teams, $teams );
-			}
-			if ( array() !== $entries ) {
-				$where[] = 'f.home_entry_id IN (' . Sql::ints( $entries ) . ') OR f.away_entry_id IN (' . Sql::ints( $entries ) . ')';
-				$args    = array_merge( $args, $entries, $entries );
-			}
-			$rows = $this->fixtures( 'co.season_id = %d AND ( ' . implode( ' OR ', $where ) . ' )', $args );
-		}
 
 		$season = $this->model->seasons->by_id( $season_id );
 		foreach ( $this->db->get_results(

@@ -241,7 +241,7 @@ final class EventFactoryTest extends TestCase {
 			)
 		);
 		self::assertStringStartsWith(
-			'Begegnungen der Teams von Hans Muster',
+			'Persönlicher Spielplan von Hans Muster mit Stammteam, eingetragenen Ersatzeinsätzen, Cup und Ranglistenturnier.',
 			EventFactory::description(
 				array(
 					'type'   => 'player',

@@ -208,7 +208,7 @@ final class EventFactory {
 			$text = sprintf( __( 'Begegnungen aller Teams von %s in Meisterschaft und Cup.', 'ttleague' ), $feed['name'] );
 		} else {
 			/* translators: %s: Spieler. */
-			$text = sprintf( __( 'Begegnungen der Teams von %s und Gruppen im Ranglistenturnier.', 'ttleague' ), $feed['name'] );
+			$text = sprintf( __( 'Persönlicher Spielplan von %s mit Stammteam, eingetragenen Ersatzeinsätzen, Cup und Ranglistenturnier.', 'ttleague' ), $feed['name'] );
 		}
 		if ( null !== $feed['season'] ) {
 			/* translators: %s: Saison. */

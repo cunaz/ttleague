@@ -37,9 +37,9 @@ final class Calendar {
 	public const ROUTES_OPTION = 'ttleague_calendar_routes';
 
 	/**
-	 * Version des Feed-Formats; fliesst ins ETag ein.
+	 * Version der Feed-Ausgabe für ETag und Ereignis-Cache.
 	 */
-	private const FORMAT = '1';
+	public const FORMAT = '2';
 
 	/**
 	 * Wird von TTLeague\Plugin::boot() aufgerufen.
