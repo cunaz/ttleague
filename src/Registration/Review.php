@@ -411,7 +411,7 @@ final class Review {
 				$this->repo->lock_club( $club_id );
 				[ $season, $club_season ] = $this->planned( $season_id, $club_id );
 				if ( Rules::OPEN === $club_season['status'] ) {
-					throw RegistrationException::conflict( __( 'Die Meldung ist offen; der Club kann sie bearbeiten.', 'ttleague' ) );
+					throw RegistrationException::conflict( __( 'Die Meldung ist bereits offen.', 'ttleague' ) );
 				}
 				$change = array(
 					'status' => Rules::OPEN,
@@ -537,7 +537,8 @@ final class Review {
 			$actor->user_id,
 			$actor->person_id,
 			$subject,
-			'' === $note ? null : $note
+			'' === $note ? null : $note,
+			Decision::REGISTRATION_RETURNED === $kind && ! Rules::window_open( $this->access->today(), $season['registration_opens'], $season['registration_closes'] )
 		);
 	}
 

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace TTLeague\Tests\WordPress\Accounts;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use TTLeague\Access\Roles;
 use TTLeague\Accounts\AccountService;
 use TTLeague\Accounts\LoginFlow;
 use TTLeague\Accounts\MagicLinks;
@@ -16,6 +18,7 @@ use TTLeague\Accounts\MyAreaContext;
 use TTLeague\Accounts\Services;
 use TTLeague\Tests\WordPress\League;
 use TTLeague\Tests\WordPress\TestCase;
+use TTLeague\Tk\Tk;
 
 /**
  * Liga siehe League; Hanna Heim ist Captain von Seefeld 1 in der aktiven Saison.
@@ -151,12 +154,44 @@ final class BlocksTest extends TestCase {
 		self::assertSame( $this->league->id['season'], $contexts[0]->season_id );
 		self::assertSame( array( $this->league->id['team_h1'] ), $contexts[0]->roles['captain_teams'] );
 		self::assertFalse( $contexts[0]->is_tk );
+		self::assertStringNotContainsString( Tk::overview_url(), $html );
 	}
 
 	public function test_my_area_for_accounts_without_person(): void {
 		wp_set_current_user( $this->account( 'subscriber', 'ohne.person@example.invalid' ) );
 
-		self::assertStringContainsString( 'Dein Konto ist mit keiner Person verknüpft', $this->render( 'my-area' ) );
+		$html = $this->render( 'my-area' );
+
+		self::assertStringContainsString( 'Bitte wende dich an die TK.', $html );
+		self::assertStringNotContainsString( Tk::overview_url(), $html );
+	}
+
+	/**
+	 * @return array<string,array{string}>
+	 */
+	public static function league_management_roles(): array {
+		return array(
+			'Administrator' => array( 'administrator' ),
+			'TK'            => array( Roles::ROLE ),
+		);
+	}
+
+	#[DataProvider( 'league_management_roles' )]
+	public function test_my_area_links_league_management_accounts_to_the_dashboard_with_and_without_a_profile( string $role ): void {
+		$user_id = $this->account( $role, 'spielbetrieb@example.invalid' );
+		wp_set_current_user( $user_id );
+
+		$link = 'href="' . esc_url( Tk::overview_url() ) . '">Spielbetrieb verwalten</a>';
+		$html = $this->render( 'my-area' );
+
+		self::assertStringContainsString( $link, $html );
+		self::assertStringNotContainsString( 'Bitte wende dich an die TK.', $html );
+
+		$accounts = new AccountService( $this->db );
+		$accounts->link_user( $this->hanna, $user_id );
+		self::assertStringContainsString( $link, $this->render( 'my-area' ) );
+		$accounts->set_consent( $this->hanna );
+		self::assertStringContainsString( $link, $this->render( 'my-area' ) );
 	}
 
 	public function test_account_link_for_guests_and_logged_in_users(): void {

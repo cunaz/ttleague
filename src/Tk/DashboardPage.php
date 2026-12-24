@@ -91,8 +91,12 @@ final class DashboardPage {
 		if ( null === $season ) {
 			// Ohne aktive Saison (vor der ersten Freigabe, nach dem Abschluss) bleiben die Listen der
 			// Module sichtbar, z. B. die Meldungen zur geplanten Saison.
-			return $out . '<p>' . esc_html__( 'Es gibt keine aktive Saison.', 'ttleague' ) . '</p>'
-				. self::nav( array_map( array( self::class, 'link' ), $extra ) ) . self::module_html( $extra ) . '</div>';
+			$out .= '<p>' . esc_html__( 'Es gibt keine aktive Saison.', 'ttleague' ) . '</p>';
+			$plan = Tk::season_link( __( 'Saison planen', 'ttleague' ), 0, 'button button-primary' );
+			if ( '' !== $plan ) {
+				$out .= '<p>' . $plan . '</p>';
+			}
+			return $out . self::section_list( $extra ) . '</div>';
 		}
 		/** @var SeasonRules $rules */
 		$rules = $season['rules'];
@@ -141,20 +145,14 @@ final class DashboardPage {
 		);
 
 		/* translators: %s: Saison, z. B. 2026/27 */
-		$out  .= '<p>' . esc_html( sprintf( __( 'Offene Punkte der Saison %s.', 'ttleague' ), $season['name'] ) ) . '</p>';
-		$links = array();
+		$out .= '<p>' . esc_html( sprintf( __( 'Offene Punkte der Saison %s.', 'ttleague' ), $season['name'] ) ) . '</p>';
 		foreach ( $sections as $key => $section ) {
-			$links[] = self::link( $section + array( 'count' => count( $overview[ $key ] ) ) );
+			$rows                      = $overview[ $key ];
+			$sections[ $key ]['count'] = count( $rows );
+			$sections[ $key ]['html']  = '<p class="description">' . esc_html( $section['intro'] ) . '</p>'
+				. ( array() === $rows ? '<p><em>' . esc_html( $section['empty'] ) . '</em></p>' : self::table( $rows, $key, $rules ) );
 		}
-		$out .= self::nav( array_merge( $links, array_map( array( self::class, 'link' ), $extra ) ) );
-
-		foreach ( $sections as $key => $section ) {
-			$rows = $overview[ $key ];
-			$out .= '<h2 id="' . esc_attr( $section['id'] ) . '">' . esc_html( $section['title'] ) . ' <span class="count">(' . count( $rows ) . ')</span></h2>'
-				. '<p class="description">' . esc_html( $section['intro'] ) . '</p>';
-			$out .= array() === $rows ? '<p><em>' . esc_html( $section['empty'] ) . '</em></p>' : self::table( $rows, $key, $rules );
-		}
-		return $out . self::module_html( $extra ) . '</div>';
+		return $out . self::section_list( array_merge( array_values( $sections ), $extra ) ) . '</div>';
 	}
 
 	/**
@@ -176,16 +174,20 @@ final class DashboardPage {
 	}
 
 	/**
-	 * Listen der Module: Titel mit Anzahl, darunter das HTML des Moduls.
+	 * Sprungleiste und Abschnitte in derselben Reihenfolge. Leere Listen stehen unten,
+	 * innerhalb beider Gruppen bleibt die Reihenfolge der festen Listen und Module erhalten.
 	 *
-	 * @param list<array{id:string,title:string,count:int,html:string}> $extra Listen aus module_sections().
+	 * @param list<array{id:string,title:string,count:int,html:string}> $sections Listen der Übersicht.
 	 */
-	private static function module_html( array $extra ): string {
-		$out = '';
-		foreach ( $extra as $section ) {
-			$out .= '<h2 id="' . esc_attr( $section['id'] ) . '">' . esc_html( $section['title'] ) . ' <span class="count">(' . $section['count'] . ')</span></h2>' . $section['html'];
+	private static function section_list( array $sections ): string {
+		usort( $sections, static fn( array $a, array $b ): int => ( $b['count'] > 0 ) <=> ( $a['count'] > 0 ) );
+		$links = array();
+		$out   = '';
+		foreach ( $sections as $section ) {
+			$links[] = self::link( $section );
+			$out    .= '<h2 id="' . esc_attr( $section['id'] ) . '">' . esc_html( $section['title'] ) . ' <span class="count">(' . $section['count'] . ')</span></h2>' . $section['html'];
 		}
-		return $out;
+		return self::nav( $links ) . $out;
 	}
 
 	/**

@@ -13,6 +13,7 @@ use TTLeague\Accounts\Services;
 use TTLeague\Domain\Match\FixtureWorkflow as Flow;
 use TTLeague\Domain\Registration\RegistrationRules;
 use TTLeague\Domain\Rules\SeasonRules;
+use TTLeague\Domain\Season\LifecycleRules;
 use TTLeague\Domain\Season\RulesInput;
 use TTLeague\Domain\Season\SeasonDates;
 use TTLeague\Frontend\Support\Format;
@@ -300,7 +301,7 @@ final class SeasonSteps {
 		$out  .= '<h3>' . esc_html__( 'Meldestand', 'ttleague' ) . '</h3>';
 		$clubs = ( new RegistrationRepository( Services::db() ) )->overview( $season_id );
 		if ( array() === $clubs ) {
-			return $out . '<p>' . esc_html__( 'Noch nimmt kein Club teil.', 'ttleague' ) . '</p>';
+			return $out . '<p>' . esc_html__( 'Noch nimmt kein Club teil.', 'ttleague' ) . ' <a href="' . esc_url( SeasonPage::url( SeasonPage::CREATE ) ) . '">' . esc_html__( 'Ersten Club aufnehmen', 'ttleague' ) . '</a></p>';
 		}
 		$out .= '<table class="widefat striped ttl-tk-table"><thead><tr>'
 			. '<th scope="col">' . esc_html__( 'Club', 'ttleague' ) . '</th><th scope="col">' . esc_html__( 'Stand', 'ttleague' ) . '</th>'
@@ -725,9 +726,22 @@ final class SeasonSteps {
 		$out       = '<p>' . esc_html__( 'Mit der Freigabe wird die geplante Saison aktiv und öffentlich, die bisher aktive wird archiviert. Die Captains erhalten ihre Rechte, und Captains und TK-Chefs bekommen den Spielplan. Über die Oberfläche lässt sich das nicht rückgängig machen.', 'ttleague' ) . '</p>';
 
 		if ( array() !== $blocking ) {
-			$out .= '<h3>' . esc_html__( 'Was noch fehlt', 'ttleague' ) . '</h3><ul class="ttl-season-list">';
+			$links = array(
+				LifecycleRules::RULES         => array( SeasonPage::RULES, __( 'Regeln bearbeiten', 'ttleague' ) ),
+				LifecycleRules::REGISTRATIONS => array( SeasonPage::WINDOW, __( 'Meldestand öffnen', 'ttleague' ) ),
+				LifecycleRules::NO_TEAMS      => array( SeasonPage::WINDOW, __( 'Clubmeldungen öffnen', 'ttleague' ) ),
+				LifecycleRules::UNASSIGNED    => array( SeasonPage::GROUPS, __( 'Mannschaften einteilen', 'ttleague' ) ),
+				LifecycleRules::NO_SCHEDULE   => array( SeasonPage::SCHEDULE, __( 'Spielplan bearbeiten', 'ttleague' ) ),
+				LifecycleRules::UNCHECKED     => array( SeasonPage::SCHEDULE, __( 'Spielplan prüfen', 'ttleague' ) ),
+			);
+			$out  .= '<h3>' . esc_html__( 'Was noch fehlt', 'ttleague' ) . '</h3><ul class="ttl-season-list">';
 			foreach ( $blocking as $item ) {
-				$out .= '<li>' . esc_html( $item['message'] ) . '</li>';
+				$out .= '<li>' . esc_html( $item['message'] );
+				if ( isset( $links[ $item['code'] ] ) ) {
+					list( $step, $label ) = $links[ $item['code'] ];
+					$out                 .= ' <a href="' . esc_url( SeasonPage::url( $step ) ) . '">' . esc_html( $label ) . '</a>';
+				}
+				$out .= '</li>';
 			}
 			$out .= '</ul>';
 			if ( array() !== $confirm ) {

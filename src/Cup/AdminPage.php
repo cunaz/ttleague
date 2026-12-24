@@ -18,6 +18,7 @@ use TTLeague\Results\Actor;
 use TTLeague\Results\ResultException;
 use TTLeague\Results\Results;
 use TTLeague\Results\ResultService;
+use TTLeague\Season\SeasonPage;
 use TTLeague\Tk\DashboardPage;
 use TTLeague\Tk\Tk;
 
@@ -81,15 +82,28 @@ final class AdminPage {
 	 */
 	public static function html( int $competition_id, int $club_id, Actor $actor, ?array $flash ): string {
 		$repo         = Cup::repository();
+		$active       = $repo->seasons( 'active' );
+		$planned      = $repo->seasons( 'planned' );
 		$competitions = array();
-		foreach ( array( 'active', 'planned' ) as $status ) {
-			foreach ( $repo->seasons( $status ) as $season_id ) {
-				$competitions = array_merge( $competitions, $repo->competitions( $season_id ) );
-			}
+		foreach ( array_merge( $active, $planned ) as $season_id ) {
+			$competitions = array_merge( $competitions, $repo->competitions( $season_id ) );
 		}
 		$out = '<div class="wrap ttl-tk ttl-cup-admin"><h1>' . esc_html__( 'Spielbetrieb: Cup', 'ttleague' ) . '</h1>' . DashboardPage::notice( $flash );
+		if ( array() !== $planned && ! in_array( 'planned', array_column( $competitions, 'season_status' ), true ) ) {
+			$out .= '<p>' . esc_html__( 'Für die geplante Saison ist noch kein Mannschaftscup eingerichtet.', 'ttleague' )
+				. ' ' . Tk::season_link( __( 'Cup-Kategorie für die geplante Saison anlegen', 'ttleague' ), SeasonPage::GROUPS ) . '</p>';
+		} elseif ( array() === $competitions ) {
+			if ( array() !== $active ) {
+				$message = __( 'Für die laufende Saison wurde kein Mannschaftscup eingerichtet. Cup-Kategorien lassen sich während der Saisonplanung anlegen.', 'ttleague' );
+				$link    = Tk::season_link( __( 'Nächste Saison planen', 'ttleague' ), SeasonPage::CREATE );
+			} else {
+				$message = __( 'Lege zuerst eine Saison an, um einen Mannschaftscup zu planen.', 'ttleague' );
+				$link    = Tk::season_link( __( 'Saison anlegen', 'ttleague' ), SeasonPage::CREATE );
+			}
+			$out .= '<p>' . esc_html( $message ) . ' ' . $link . '</p>';
+		}
 		if ( array() === $competitions ) {
-			return $out . '<p>' . esc_html__( 'In der aktiven und der geplanten Saison gibt es keine Cup-Konkurrenz.', 'ttleague' ) . '</p></div>';
+			return $out . '</div>';
 		}
 		$competition = $competitions[0];
 		foreach ( $competitions as $candidate ) {

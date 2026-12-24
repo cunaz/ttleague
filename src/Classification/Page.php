@@ -52,7 +52,8 @@ final class Page {
 	public static function html( array $state, ProposalFilter $filter, ?array $flash ): string {
 		$out = '<div class="wrap ttl-tk"><h1>' . esc_html__( 'Spielbetrieb: Klassierung', 'ttleague' ) . '</h1>' . DashboardPage::notice( $flash );
 		if ( null === $state['season'] ) {
-			return $out . '<p>' . esc_html__( 'Es gibt keine aktive Saison.', 'ttleague' ) . '</p></div>';
+			return $out . '<p>' . esc_html__( 'Es gibt keine aktive Saison. Die Klassierung wird nach der Saisonfreigabe verfügbar.', 'ttleague' )
+				. ' ' . Tk::season_link( __( 'Zur Saisonplanung', 'ttleague' ) ) . '</p></div>';
 		}
 		$counts = $state['counts'];
 		$closed = null !== $state['closed_at'];

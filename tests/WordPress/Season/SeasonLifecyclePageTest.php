@@ -187,8 +187,8 @@ final class SeasonLifecyclePageTest extends SeasonWpTestCase {
 		$html = $this->page( SeasonPage::PUBLISH );
 
 		self::assertStringContainsString( 'Was noch fehlt', $html );
-		self::assertStringContainsString( 'Noch nicht geprüfte Meldungen: TTC Oerlikon.', $html );
-		self::assertStringContainsString( 'Der Spielplan fehlt oder passt nicht mehr zu den Mannschaften: Gruppe A, Gruppe B.', $html );
+		self::assertStringContainsString( 'Noch nicht geprüfte Meldungen: TTC Oerlikon. <a href="' . esc_url( SeasonPage::url( SeasonPage::WINDOW ) ) . '">Meldestand öffnen</a>', $html );
+		self::assertStringContainsString( 'Der Spielplan fehlt oder passt nicht mehr zu den Mannschaften: Gruppe A, Gruppe B. <a href="' . esc_url( SeasonPage::url( SeasonPage::SCHEDULE ) ) . '">Spielplan bearbeiten</a>', $html );
 		self::assertStringContainsString( 'Die Saison 2026/27 wird mit der Freigabe archiviert, aber die Klassierung ist nicht abgeschlossen.', $html );
 		self::assertStringNotContainsString( 'name="action" value="' . SeasonActions::PUBLISH . '"', $html, 'Solange etwas fehlt, gibt es kein Formular.' );
 

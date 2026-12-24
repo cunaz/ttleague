@@ -29,6 +29,7 @@ final class Decision {
 	 * @param int|null    $person_id   Person, die entschieden hat.
 	 * @param string      $subject     Name der Spielerin oder des Spielers, leer bei der ganzen Meldung.
 	 * @param string|null $note        Bemerkung der TK.
+	 * @param bool        $returned_outside_window Rückgabe bei geschlossenem Meldefenster.
 	 */
 	public function __construct(
 		public readonly string $kind,
@@ -41,5 +42,6 @@ final class Decision {
 		public readonly ?int $person_id,
 		public readonly string $subject = '',
 		public readonly ?string $note = null,
+		public readonly bool $returned_outside_window = false,
 	) {}
 }

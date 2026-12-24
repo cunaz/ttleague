@@ -15,6 +15,7 @@ use TTLeague\Accounts\ClubAccounts;
 use TTLeague\Accounts\ClubPeople;
 use TTLeague\Accounts\Services;
 use TTLeague\Infrastructure\Flash;
+use TTLeague\Season\SeasonPage;
 
 /**
  * Pro Club (Auswahl oben) die gemeldeten Spieler und Funktionsträger der aktiven Saison mit
@@ -45,9 +46,25 @@ final class AccountsPage {
 	 * @param array{type:string,message:string,details:list<string>}|null $flash  Rückmeldung.
 	 */
 	public static function html( array $clubs, int $club_id, array $people, ?array $flash ): string {
-		$out = '<div class="wrap ttl-tk"><h1>' . esc_html__( 'Spielbetrieb: Konten und Einladungen', 'ttleague' ) . '</h1>' . DashboardPage::notice( $flash );
+		$out    = '<div class="wrap ttl-tk"><h1>' . esc_html__( 'Spielbetrieb: Konten und Einladungen', 'ttleague' ) . '</h1>' . DashboardPage::notice( $flash );
+		$policy = Services::policy();
+		$link   = '';
+		if ( null !== $policy->planned_season_id() ) {
+			$link = Tk::season_link( __( 'TK-Chefs der geplanten Saison zuweisen und einladen', 'ttleague' ), SeasonPage::CREATE );
+		}
 		if ( array() === $clubs ) {
-			return $out . '<p>' . esc_html__( 'In der aktiven Saison sind noch keine Clubs mit Spielern oder Funktionen erfasst.', 'ttleague' ) . '</p></div>';
+			if ( null !== $policy->active_season_id() ) {
+				$message = __( 'In der aktiven Saison sind noch keine Clubs mit Spielern oder Funktionen erfasst.', 'ttleague' );
+			} else {
+				$message = __( 'Es gibt keine aktive Saison. Nach der Freigabe erscheinen hier die Spieler und Funktionsträger der Clubs.', 'ttleague' );
+				if ( '' === $link ) {
+					$link = Tk::season_link( __( 'Saison anlegen', 'ttleague' ), SeasonPage::CREATE );
+				}
+			}
+			return $out . '<p>' . esc_html( $message ) . ' ' . $link . '</p></div>';
+		}
+		if ( '' !== $link ) {
+			$out .= '<p>' . $link . '</p>';
 		}
 
 		$options = '';

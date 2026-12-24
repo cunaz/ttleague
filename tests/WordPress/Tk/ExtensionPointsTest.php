@@ -14,6 +14,7 @@ use TTLeague\Accounts\Preferences;
 use TTLeague\Notifications\EventTypes;
 use TTLeague\Plugin;
 use TTLeague\Tests\Integration\Frontend\Seeder;
+use TTLeague\Tests\WordPress\League;
 use TTLeague\Tests\WordPress\TestCase;
 use TTLeague\Tk\DashboardPage;
 use TTLeague\Tk\Tk;
@@ -146,7 +147,7 @@ final class ExtensionPointsTest extends TestCase {
 	}
 
 	public function test_overview_shows_module_sections_with_count_and_anchor(): void {
-		( new Seeder( $this->db ) )->season( '2026-27', 'active' );
+		new League( $this->db, wp_date( 'Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS ) );
 		add_filter(
 			'ttleague_tk_overview_sections',
 			static fn( array $sections ): array => array_merge(
@@ -191,6 +192,12 @@ final class ExtensionPointsTest extends TestCase {
 		self::assertStringNotContainsString( 'Anker doppelt', $html );
 		self::assertStringNotContainsString( 'Anker einer festen Liste', $html );
 		self::assertSame( 1, substr_count( $html, 'id="' . DashboardPage::SECTION_IDS['disputed'] . '"' ) );
+
+		preg_match_all( '/<a href="#([^"]+)">/', $html, $links );
+		preg_match_all( '/<h2 id="([^"]+)">/', $html, $headings );
+		$expected = array( 'ttl-fehlend', 'ttl-verschiebungen', 'ttl-einsprachen', 'ttl-bestaetigung', 'ttl-forfait', 'ttl-hinweise', 'ttl-entscheide' );
+		self::assertSame( $expected, $links[1], 'Fällige Resultate und Anträge stehen vor den leeren Listen.' );
+		self::assertSame( $expected, $headings[1], 'Die Abschnitte folgen der Reihenfolge ihrer Sprunglinks.' );
 	}
 
 	public function test_module_sections_stay_visible_without_an_active_season(): void {

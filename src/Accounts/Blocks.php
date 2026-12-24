@@ -11,6 +11,7 @@ namespace TTLeague\Accounts;
 
 use TTLeague\Access\Capabilities;
 use TTLeague\Notifications\EventTypes;
+use TTLeague\Tk\Tk;
 
 final class Blocks {
 
@@ -106,15 +107,20 @@ final class Blocks {
 			return '<p>' . esc_html__( 'Melde dich an, um deine Spiele, Resultate und Einstellungen zu sehen.', 'ttleague' ) . '</p>'
 				. self::login_content( LoginFlow::my_area_url() );
 		}
-		$user_id   = get_current_user_id();
-		$policy    = Services::policy();
-		$person_id = $policy->person_for_user( $user_id );
+		$user_id    = get_current_user_id();
+		$policy     = Services::policy();
+		$person_id  = $policy->person_for_user( $user_id );
+		$is_tk      = current_user_can( Capabilities::TK );
+		$management = $is_tk ? '<p class="ttl-actions"><a class="ttl-button ttl-button--primary" href="' . esc_url( Tk::overview_url() ) . '">' . esc_html__( 'Spielbetrieb verwalten', 'ttleague' ) . '</a></p>' : '';
 		if ( null === $person_id ) {
+			if ( $is_tk ) {
+				return '<p>' . esc_html__( 'Du kannst den Spielbetrieb ohne Spielerprofil verwalten.', 'ttleague' ) . '</p>' . $management;
+			}
 			return self::notice( __( 'Dein Konto ist mit keiner Person verknüpft. Bitte wende dich an die TK.', 'ttleague' ), 'warning' );
 		}
 		$person = Services::accounts()->person( $person_id ) ?? array();
 		if ( empty( $person['consent_at'] ) ) {
-			return self::consent_form();
+			return self::consent_form() . $management;
 		}
 
 		$season  = $policy->active_season_id();
@@ -123,7 +129,7 @@ final class Blocks {
 			'tk_chef_clubs' => array(),
 			'cup_entries'   => array(),
 		) : $policy->roles( $person_id, $season );
-		$context = new MyAreaContext( $user_id, $person_id, $person, $season, $roles, user_can( $user_id, Capabilities::TK ) );
+		$context = new MyAreaContext( $user_id, $person_id, $person, $season, $roles, $is_tk );
 
 		$out = '<h2>' . esc_html( sprintf( /* translators: %s: Vorname */ __( 'Hallo %s', 'ttleague' ), AccountService::salutation( $person ) ) ) . '</h2>';
 		if ( isset( $_GET['gespeichert'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -136,6 +142,7 @@ final class Blocks {
 		if ( array() !== $labels ) {
 			$out .= '<p class="ttl-functions">' . esc_html( implode( ' · ', $labels ) ) . '</p>';
 		}
+		$out .= $management;
 
 		ob_start();
 		/**

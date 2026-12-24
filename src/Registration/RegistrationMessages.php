@@ -50,8 +50,12 @@ final class RegistrationMessages {
 			case Decision::REGISTRATION_RETURNED:
 				/* translators: 1: Saison, 2: Club */
 				$subject = sprintf( __( 'Meldung %1$s zurückgegeben: %2$s', 'ttleague' ), $season, $club );
-				/* translators: 1: Club, 2: Saison */
-				$text = sprintf( __( 'Die TK hat die Meldung von %1$s für die Saison %2$s zurückgegeben. Bitte ergänze sie und reiche sie erneut ein.', 'ttleague' ), $club, $season );
+				if ( $decision->returned_outside_window ) {
+					$text = __( 'Das Meldefenster ist geschlossen. Bitte teile der TK deine Korrekturen mit, damit sie die zurückgegebene Meldung anpassen kann.', 'ttleague' );
+				} else {
+					/* translators: 1: Club, 2: Saison */
+					$text = sprintf( __( 'Die TK hat die Meldung von %1$s für die Saison %2$s zurückgegeben. Bitte ergänze sie und reiche sie erneut ein.', 'ttleague' ), $club, $season );
+				}
 				break;
 			case Decision::REQUEST_APPROVED:
 				/* translators: %s: Name */

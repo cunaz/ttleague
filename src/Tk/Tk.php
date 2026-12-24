@@ -12,6 +12,8 @@ namespace TTLeague\Tk;
 use TTLeague\Access\Capabilities;
 use TTLeague\Accounts\Services;
 use TTLeague\Export\Exports;
+use TTLeague\Season\SeasonAdmin;
+use TTLeague\Season\SeasonPage;
 
 final class Tk {
 
@@ -89,6 +91,14 @@ final class Tk {
 	 */
 	public static function page_url( string $slug, array $args = array() ): string {
 		return add_query_arg( array_map( 'rawurlencode', $args ), admin_url( 'admin.php?page=' . $slug ) );
+	}
+
+	/** Link zum Planungsschritt, sofern die Saisonseite im Menü registriert ist. */
+	public static function season_link( string $label, int $step = 0, string $css_class = '' ): string {
+		if ( ! class_exists( SeasonAdmin::class ) || ! in_array( SeasonAdmin::PAGE, array_column( self::pages(), 'slug' ), true ) ) {
+			return '';
+		}
+		return '<a' . ( '' === $css_class ? '' : ' class="' . esc_attr( $css_class ) . '"' ) . ' href="' . esc_url( SeasonPage::url( $step ) ) . '">' . esc_html( $label ) . '</a>';
 	}
 
 	/**

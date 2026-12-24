@@ -103,6 +103,7 @@ final class SeasonPageTest extends SeasonWpTestCase {
 	}
 
 	public function test_a_fresh_installation_enters_name_and_dates_with_errors_at_the_field(): void {
+		wp_set_current_user( $this->account( 'administrator', 'saisonverwaltung@example.invalid' ) );
 		$this->db->query( "DELETE FROM {$this->db->table( 'season' )}" );
 		$html = $this->page( SeasonPage::CREATE );
 		self::assertStringContainsString( 'name="name"', $html );
@@ -134,6 +135,22 @@ final class SeasonPageTest extends SeasonWpTestCase {
 			0
 		);
 		self::assertSame( 1, $this->rows( 'season', "status = 'planned' AND slug = '2027-28'" ) );
+		$html = $this->page();
+		self::assertStringContainsString( '<h2>1. Clubs und TK-Chefs</h2>', $html );
+		self::assertStringContainsString( 'Nimm den ersten Club in die Saison auf.', $html );
+		self::assertStringContainsString( 'name="action" value="' . SeasonActions::CLUB_CREATE . '"', $html );
+		self::assertStringContainsString( 'href="' . esc_url( SeasonPage::url( SeasonPage::CREATE ) ) . '">Ersten Club aufnehmen</a>', $this->page( SeasonPage::WINDOW ) );
+
+		$next = (int) ( new SeasonRepository( $this->db ) )->planned()['id'];
+		$this->post(
+			SeasonActions::CLUB_ADD,
+			array(
+				'season' => (string) $next,
+				'club'   => (string) $this->id['club_oerlikon'],
+			),
+			$next
+		);
+		self::assertStringContainsString( '<h2>3. Meldefenster</h2>', $this->page() );
 	}
 
 	public function test_a_club_is_added_and_removed_and_the_empty_season_deleted(): void {

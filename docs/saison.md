@@ -97,7 +97,7 @@ Voraussetzungen: keine Begegnung der Meisterschaft oder des Cups mehr `scheduled
 
 ## Seite und Formulare
 
-- Eine Seite mit einem Reiter je Schritt (`Season\SeasonPage`, Inhalt in `Season\SeasonSteps`), Platz 5 im Menü «Spielbetrieb». Jeder Reiter trägt seinen Stand (erledigt, offen, noch nicht möglich); ohne Angabe öffnet die Seite den nächsten offenen Schritt.
+- Unter «Spielbetrieb → Saison» zeigt jeder Reiter seinen Stand. Nach dem Anlegen heisst der erste Reiter «Clubs und TK-Chefs». Dort nimmst du Clubs auf und weist ihre TK-Chefs zu. Beim erneuten Öffnen der Seite führt die Planung zum nächsten offenen Schritt.
 - Formulare ohne JavaScript an `admin-post.php` (`Season\SeasonActions`, Aktionen `ttleague_season_*`), Nonce pro Aktion und Datensatz (Saison, Gruppe oder Begegnung), Rückmeldung über `Flash`, danach Weiterleitung auf den Schritt. Formulare mit Fehlern am Feld (Saison anlegen, Regeln, Meldefenster, neue Gruppe) zeigen Eingabe und Fehler bei der nächsten Ansicht einmal an.
 - Übersicht der TK: Liste «Saison …: nächste Schritte» mit den offenen Schritten der geplanten Saison (`ttleague_tk_overview_sections`).
 

@@ -332,7 +332,7 @@ final class Actions {
 			$season,
 			static function ( Actor $actor ) use ( $request, $data ): string {
 				Registration::review()->approve_request( $actor, $request, $data );
-				return __( 'Freigegeben. Der Club ist benachrichtigt.', 'ttleague' );
+				return __( 'Die Neumeldung ist freigegeben.', 'ttleague' );
 			}
 		);
 	}
@@ -346,7 +346,7 @@ final class Actions {
 			$season,
 			static function ( Actor $actor ) use ( $request, $note ): string {
 				Registration::review()->reject_request( $actor, $request, $note );
-				return __( 'Abgelehnt. Der Club ist benachrichtigt.', 'ttleague' );
+				return __( 'Die Neumeldung ist abgelehnt.', 'ttleague' );
 			}
 		);
 	}
@@ -359,7 +359,7 @@ final class Actions {
 			$season,
 			static function ( Actor $actor ) use ( $club, $season, $player ): string {
 				Registration::review()->approve_player( $actor, $season, $club, $player );
-				return __( 'Freigegeben. Der Club ist benachrichtigt.', 'ttleague' );
+				return __( 'Die Nachmeldung ist freigegeben.', 'ttleague' );
 			}
 		);
 	}
@@ -373,7 +373,7 @@ final class Actions {
 			$season,
 			static function ( Actor $actor ) use ( $club, $season, $player, $note ): string {
 				Registration::review()->reject_player( $actor, $season, $club, $player, $note );
-				return __( 'Abgelehnt. Der Club ist benachrichtigt.', 'ttleague' );
+				return __( 'Die Nachmeldung ist abgelehnt.', 'ttleague' );
 			}
 		);
 	}
@@ -386,7 +386,7 @@ final class Actions {
 			$season,
 			static function ( Actor $actor ) use ( $club, $season ): string {
 				Registration::review()->approve( $actor, $season, $club );
-				return __( 'Die Meldung ist geprüft. Alle Spieler des Clubs sind freigegeben, der Club ist benachrichtigt.', 'ttleague' );
+				return __( 'Die Meldung ist geprüft. Alle Spieler des Clubs sind für diese Saison freigegeben.', 'ttleague' );
 			}
 		);
 	}
@@ -400,7 +400,7 @@ final class Actions {
 			$season,
 			static function ( Actor $actor ) use ( $club, $season, $note ): string {
 				Registration::review()->return_to_club( $actor, $season, $club, $note );
-				return __( 'Die Meldung ist zurückgegeben. Der Club ist benachrichtigt.', 'ttleague' );
+				return __( 'Die Meldung ist zurückgegeben.', 'ttleague' );
 			}
 		);
 	}

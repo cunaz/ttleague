@@ -16,8 +16,10 @@ use TTLeague\Domain\Registration\RegistrationRules as Rules;
 use TTLeague\Export\Exports;
 use TTLeague\Frontend\Support\Format;
 use TTLeague\Infrastructure\Flash;
+use TTLeague\Notifications\Notifications;
 use TTLeague\Results\Actor;
 use TTLeague\Results\Results;
+use TTLeague\Season\SeasonPage;
 use TTLeague\Season\SeasonRepository;
 use TTLeague\Tk\DashboardPage;
 use TTLeague\Tk\Tk;
@@ -70,7 +72,8 @@ final class ReviewPage {
 		$seasons = array_values( array_filter( array( $repo->planned(), $repo->active() ) ) );
 		$out     = '<div class="wrap ttl-tk ttl-reg-admin"><h1>' . esc_html__( 'Spielbetrieb: Meldungen', 'ttleague' ) . '</h1>' . DashboardPage::notice( $flash );
 		if ( array() === $seasons ) {
-			return $out . '<p>' . esc_html__( 'Es gibt weder eine geplante noch eine aktive Saison.', 'ttleague' ) . '</p></div>';
+			return $out . '<p>' . esc_html__( 'Es gibt weder eine geplante noch eine aktive Saison.', 'ttleague' )
+				. ' ' . Tk::season_link( __( 'Saison anlegen', 'ttleague' ), SeasonPage::CREATE ) . '</p></div>';
 		}
 		$season = $seasons[0];
 		foreach ( $seasons as $candidate ) {
@@ -207,7 +210,8 @@ final class ReviewPage {
 		$out .= '<p><a class="button" href="' . esc_url( Exports::url( RegistrationExport::CLUBS, array( 'season' => (string) $season_id ) ) ) . '">' . esc_html__( 'CSV: Stand je Club', 'ttleague' ) . '</a> '
 			. '<a class="button" href="' . esc_url( Exports::url( RegistrationExport::PLAYERS, array( 'season' => (string) $season_id ) ) ) . '">' . esc_html__( 'CSV: gemeldete Spieler', 'ttleague' ) . '</a></p>';
 		if ( array() === $rows ) {
-			return $out . '<p>' . esc_html__( 'Für diese Saison gibt es noch keine Meldungen.', 'ttleague' ) . '</p>';
+			return $out . '<p>' . esc_html__( 'Für diese Saison gibt es noch keine Meldungen.', 'ttleague' )
+				. ( $planned ? ' ' . Tk::season_link( __( 'Ersten Club aufnehmen', 'ttleague' ), SeasonPage::CREATE ) : '' ) . '</p>';
 		}
 		$out .= '<table class="widefat striped ttl-tk-table"><thead><tr>'
 			. '<th scope="col">' . esc_html__( 'Club', 'ttleague' ) . '</th>'
@@ -260,6 +264,11 @@ final class ReviewPage {
 		$out  = '<p><a href="' . esc_url( self::url( $season_id ) ) . '">' . esc_html__( '← Alle Meldungen', 'ttleague' ) . '</a></p>'
 			/* translators: 1: Club, 2: Saison */
 			. '<h2>' . esc_html( sprintf( __( '%1$s, Saison %2$s', 'ttleague' ), $ctx->club['name'], $season['name'] ) ) . '</h2>';
+		$chiefs = ( new RegistrationRepository( Services::db() ) )->tk_chefs( $season_id, $club_id );
+		if ( array() === Notifications::recipients()->persons( $chiefs ) ) {
+			$out .= '<div class="notice notice-warning inline"><p>' . esc_html__( 'Diesem Club ist für diese Saison kein aktiver TK-Chef zugewiesen. Er erhält deshalb keine Benachrichtigungen über Meldeentscheide.', 'ttleague' )
+				. ( $ctx->is_planned() ? ' ' . Tk::season_link( __( 'TK-Chef zuweisen', 'ttleague' ), SeasonPage::CREATE ) : '' ) . '</p></div>';
+		}
 		if ( $ctx->is_planned() ) {
 			$out .= self::decision( $ctx, $state['violations'], count( array_filter( $state['requests'], static fn( array $r ): bool => 'requested' === $r['status'] ) ) );
 		}
@@ -286,15 +295,19 @@ final class ReviewPage {
 			} else {
 				$out .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="ttl-tk-inline">' . $hidden( Actions::APPROVE )
 					. '<button type="submit" class="button button-primary">' . esc_html__( 'Meldung freigeben', 'ttleague' ) . '</button>'
-					. '<span class="ttl-tk-muted">' . esc_html__( 'Setzt alle Spieler des Clubs in dieser Saison auf «freigegeben» und benachrichtigt den TK-Chef.', 'ttleague' ) . '</span></form>';
+					. '<span class="ttl-tk-muted">' . esc_html__( 'Setzt alle Spieler des Clubs in dieser Saison auf «freigegeben».', 'ttleague' ) . '</span></form>';
 			}
 		} else {
 			$out .= '<p>' . esc_html__( 'Die Meldung ist geprüft.', 'ttleague' ) . '</p>';
 		}
 		if ( Rules::OPEN !== $ctx->status() ) {
 			$id   = 'ttl-reg-return-' . $club;
-			$out .= '<details><summary class="button">' . esc_html__( 'An den Club zurückgeben', 'ttleague' ) . '</summary>'
-				. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="ttl-tk-form">' . $hidden( Actions::RETURN )
+			$out .= '<details><summary class="button">' . esc_html__( 'An den Club zurückgeben', 'ttleague' ) . '</summary>';
+			if ( ! $ctx->window_open ) {
+				$out .= '<p>' . esc_html__( 'Das Meldefenster ist geschlossen. Auch nach der Rückgabe kann nur die TK die Meldung bearbeiten.', 'ttleague' )
+					. ' ' . Tk::season_link( __( 'Meldefenster für alle Clubs anpassen', 'ttleague' ), SeasonPage::WINDOW ) . '</p>';
+			}
+			$out .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="ttl-tk-form">' . $hidden( Actions::RETURN )
 				. '<label for="' . esc_attr( $id ) . '">' . esc_html__( 'Bemerkung an den Club (Pflicht)', 'ttleague' ) . '</label>'
 				. '<textarea id="' . esc_attr( $id ) . '" name="note" rows="3" required></textarea>'
 				. '<button type="submit" class="button">' . esc_html__( 'Zurückgeben', 'ttleague' ) . '</button></form></details>';

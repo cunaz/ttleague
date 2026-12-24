@@ -23,6 +23,7 @@ use TTLeague\Registration\RegistrationExport;
 use TTLeague\Registration\ReviewPage;
 use TTLeague\Results\Actor;
 use TTLeague\Results\Results;
+use TTLeague\Season\SeasonPage;
 use TTLeague\Tk\DashboardPage;
 use TTLeague\Tk\Tk;
 
@@ -170,7 +171,7 @@ final class ReviewPageTest extends RegistrationWpTestCase {
 		self::assertSame( 'Neumeldung freigegeben: Noah Neuling', $this->mails[0]->subject );
 		self::assertSame( 'notification_registration_decided', $this->mails[0]->type );
 		self::assertStringContainsString( '#ttl-meldung-' . $this->id['club_home'], $this->mails[0]->text );
-		self::assertStringContainsString( 'Freigegeben. Der Club ist benachrichtigt.', ReviewPage::html( $this->id['next'], $this->id['club_home'], Results::current_actor(), Flash::take( Tk::FLASH, $this->user['tk'] ) ) );
+		self::assertStringContainsString( 'Die Neumeldung ist freigegeben.', ReviewPage::html( $this->id['next'], $this->id['club_home'], Results::current_actor(), Flash::take( Tk::FLASH, $this->user['tk'] ) ) );
 	}
 
 	public function test_an_existing_person_is_offered_and_rejecting_needs_a_note(): void {
@@ -222,6 +223,7 @@ final class ReviewPageTest extends RegistrationWpTestCase {
 
 	public function test_the_tk_approves_and_returns_a_registration(): void {
 		$this->submitted();
+		$this->db->update( 'season', array( 'registration_closes' => self::day( 'today' ) ), array( 'id' => $this->id['next'] ) );
 		wp_set_current_user( $this->user['tk'] );
 		$fields = $this->home( array( 'back' => 'tk' ) );
 
@@ -231,8 +233,11 @@ final class ReviewPageTest extends RegistrationWpTestCase {
 		$this->post( Actions::RETURN, $fields + array( 'note' => 'Bitte die Anspielzeit prüfen.' ) );
 		self::assertSame( 'open', $this->registration_status( $this->id['club_home'] ) );
 		self::assertSame( 'Meldung 2027/28 zurückgegeben: TTC Seefeld', $this->mails[0]->subject );
+		self::assertStringContainsString( 'Bitte ergänze sie und reiche sie erneut ein.', $this->mails[0]->text );
 		wp_set_current_user( $this->user['chef'] );
-		self::assertStringContainsString( 'Die TK hat die Meldung zurückgegeben: Bitte die Anspielzeit prüfen.', MyClubSection::section( $this->id['club_home'], Results::current_actor(), null ) );
+		$html = MyClubSection::section( $this->id['club_home'], Results::current_actor(), null );
+		self::assertStringContainsString( 'Die TK hat die Meldung zurückgegeben: Bitte die Anspielzeit prüfen.', $html );
+		self::assertStringContainsString( 'name="action" value="' . Actions::SUBMIT . '"', $html );
 
 		wp_set_current_user( $this->user['tk'] );
 		$target = $this->post( Actions::APPROVE, $fields );
@@ -241,6 +246,61 @@ final class ReviewPageTest extends RegistrationWpTestCase {
 		self::assertSame( 3, (int) $this->db->get_var( "SELECT COUNT(*) FROM {$this->db->table( 'player_season' )} WHERE season_id = %d AND status = 'active'", array( $this->id['next'] ) ) );
 		self::assertSame( 'Meldung 2027/28 geprüft: TTC Seefeld', $this->mails[1]->subject );
 		self::assertStringContainsString( 'Die Meldung ist geprüft.', $this->page( $this->id['club_home'] ) );
+	}
+
+	public function test_return_after_the_deadline_tells_the_club_to_send_corrections_to_the_tk(): void {
+		$this->submitted();
+		$this->db->update( 'season', array( 'registration_closes' => self::day( '-1 day' ) ), array( 'id' => $this->id['next'] ) );
+		$club = $this->id['club_home'];
+
+		$html = $this->page( $club );
+		self::assertStringContainsString( 'Auch nach der Rückgabe kann nur die TK die Meldung bearbeiten.', $html );
+		self::assertStringContainsString( esc_url( SeasonPage::url( SeasonPage::WINDOW ) ), $html );
+		$this->post(
+			Actions::RETURN,
+			$this->home(
+				array(
+					'back' => 'tk',
+					'note' => 'Bitte die Anspielzeit prüfen.',
+				)
+			)
+		);
+		self::assertSame( 'open', $this->registration_status( $club ) );
+		self::assertStringContainsString( 'Bitte teile der TK deine Korrekturen mit', $this->mails[0]->text );
+		self::assertStringContainsString( 'Bitte die Anspielzeit prüfen.', $this->mails[0]->text );
+		self::assertStringNotContainsString( 'reiche sie erneut ein', $this->mails[0]->text );
+
+		wp_set_current_user( $this->user['chef'] );
+		$html = MyClubSection::section( $club, Results::current_actor(), null );
+		self::assertStringContainsString( 'Das Meldefenster ist geschlossen. Änderungen nimmt die TK vor.', $html );
+		self::assertStringContainsString( 'Bitte die Anspielzeit prüfen.', $html );
+		self::assertStringNotContainsString( 'name="action" value="' . Actions::SUBMIT . '"', $html );
+	}
+
+	public function test_a_club_without_an_officer_can_be_reviewed_without_claiming_it_was_notified(): void {
+		$this->submitted();
+		$club = $this->id['club_home'];
+		self::assertStringNotContainsString( 'kein aktiver TK-Chef', $this->page( $club ) );
+		$this->db->delete(
+			'club_role',
+			array(
+				'season_id' => $this->id['next'],
+				'club_id'   => $club,
+				'role'      => 'tk_chef',
+			)
+		);
+		$html = $this->page( $club );
+		self::assertStringContainsString( 'kein aktiver TK-Chef', $html );
+		self::assertStringContainsString( 'href="' . esc_url( SeasonPage::url( SeasonPage::CREATE ) ) . '">TK-Chef zuweisen</a>', $html );
+		$fields = $this->home( array( 'back' => 'tk' ) );
+
+		$this->post( Actions::APPROVE, $fields );
+		self::assertSame( 'reviewed', $this->registration_status( $club ) );
+		self::assertSame( 'Die Meldung ist geprüft. Alle Spieler des Clubs sind für diese Saison freigegeben.', Flash::take( Tk::FLASH, $this->user['tk'] )['message'] );
+		$this->post( Actions::RETURN, $fields + array( 'note' => 'Bitte die Anspielzeit prüfen.' ) );
+		self::assertSame( 'open', $this->registration_status( $club ) );
+		self::assertSame( 'Die Meldung ist zurückgegeben.', Flash::take( Tk::FLASH, $this->user['tk'] )['message'] );
+		self::assertSame( array(), $this->mails );
 	}
 
 	public function test_the_tk_edits_a_registration_after_the_window_and_returns_to_the_backend(): void {

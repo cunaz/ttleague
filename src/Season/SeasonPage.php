@@ -116,7 +116,7 @@ final class SeasonPage {
 		$planned = $seasons->planned();
 		$active  = $seasons->active();
 		$titles  = array(
-			self::CREATE   => __( 'Saison anlegen', 'ttleague' ),
+			self::CREATE   => null === $planned ? __( 'Saison anlegen', 'ttleague' ) : __( 'Clubs und TK-Chefs', 'ttleague' ),
 			self::RULES    => __( 'Regeln', 'ttleague' ),
 			self::WINDOW   => __( 'Meldefenster', 'ttleague' ),
 			self::GROUPS   => __( 'Kategorien und Gruppen', 'ttleague' ),
@@ -143,17 +143,25 @@ final class SeasonPage {
 			$season_id = (int) $planned['id'];
 			$state     = SeasonAdmin::lifecycle()->readiness( $season_id );
 			$facts     = $state['facts'];
-			/* translators: %s: Saison */
-			$set( self::CREATE, true, sprintf( __( 'Die Saison %s ist angelegt.', 'ttleague' ), $planned['name'] ) );
+			$clubs     = ( new RegistrationRepository( $db ) )->overview( $season_id );
+			$set(
+				self::CREATE,
+				array() !== $clubs,
+				array() === $clubs
+					? __( 'Nimm den ersten Club in die Saison auf.', 'ttleague' )
+					/* translators: %s: Saison */
+					: sprintf( __( 'Die Saison %s ist angelegt.', 'ttleague' ), $planned['name'] )
+			);
 			$set( self::RULES, null === $facts['rules_error'], null === $facts['rules_error'] ? __( 'Die Regeln sind gültig.', 'ttleague' ) : __( 'Die Regeln sind ungültig.', 'ttleague' ) );
 
-			$clubs    = ( new RegistrationRepository( $db ) )->overview( $season_id );
 			$reviewed = count( array_filter( $clubs, static fn( array $row ): bool => RegistrationRules::REVIEWED === $row['status'] ) );
 			if ( null === $planned['registration_opens'] ) {
 				$set( self::WINDOW, false, __( 'Das Meldefenster ist noch nicht gesetzt.', 'ttleague' ) );
+			} elseif ( array() === $clubs ) {
+				$set( self::WINDOW, false, __( 'Das Meldefenster ist gesetzt. Noch nimmt kein Club teil.', 'ttleague' ) );
 			} else {
 				/* translators: 1: geprüfte Meldungen, 2: Clubs */
-				$set( self::WINDOW, array() !== $clubs && count( $clubs ) === $reviewed, sprintf( __( '%1$d von %2$d Meldungen geprüft.', 'ttleague' ), $reviewed, count( $clubs ) ) );
+				$set( self::WINDOW, count( $clubs ) === $reviewed, sprintf( __( '%1$d von %2$d Meldungen geprüft.', 'ttleague' ), $reviewed, count( $clubs ) ) );
 			}
 
 			if ( $facts['teams'] < 1 ) {
@@ -206,7 +214,7 @@ final class SeasonPage {
 		$next = self::CREATE;
 		if ( null !== $planned ) {
 			$next = self::PUBLISH;
-			foreach ( array( self::RULES, self::WINDOW, self::GROUPS, self::SCHEDULE ) as $number ) {
+			foreach ( array( self::CREATE, self::RULES, self::WINDOW, self::GROUPS, self::SCHEDULE ) as $number ) {
 				if ( self::OPEN === $steps[ $number ]['state'] ) {
 					$next = $number;
 					break;

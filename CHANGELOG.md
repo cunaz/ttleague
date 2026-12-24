@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an ttleague werden hier festgehalten.
 
+## Unveröffentlicht
+
+- Die Spielbetriebsübersicht zeigt Listen mit Einträgen zuerst. Aus «Mein Bereich» erreichen auch Administratoren ohne Spielerprofil direkt die Verwaltung.
+- Die Saisonplanung führt bei einer neuen Saison zur Aufnahme des ersten Clubs. Fehlende Voraussetzungen für die Freigabe verlinken auf den passenden Bearbeitungsschritt.
+- Bei zurückgegebenen Clubmeldungen sehen die TK und der Club, wer nach Meldeschluss Korrekturen vornehmen kann. Fehlt dem Club ein aktiver TK-Chef, weist die Meldung auf den fehlenden Empfänger hin.
+
 ## 0.2.0
 
 - Bei der Saisonfreigabe werden automatisch übernommene Spielerklassierungen mit dem endgültigen Stand der Vorsaison abgeglichen. Manuelle Entscheide bleiben erhalten. Schemaversion 2026112301 hält die Herkunft der Klassierung fest.

@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace TTLeague\Tests\WordPress\Tk;
 
 use TTLeague\Results\ResultRepository;
+use TTLeague\Season\SeasonPage;
+use TTLeague\Tests\Integration\Frontend\Seeder;
 use TTLeague\Tests\WordPress\League;
 use TTLeague\Tests\WordPress\TestCase;
 use TTLeague\Tk\DashboardPage;
@@ -20,6 +22,23 @@ use TTLeague\Tk\Tk;
  * steht deshalb unter «Einsprachen» und unter «Hinweise», jeweils mit dem Formular «Abschliessen».
  */
 final class DashboardPageTest extends TestCase {
+
+	public function test_admin_can_open_the_current_planning_step_from_the_overview(): void {
+		wp_set_current_user( $this->account( 'administrator', 'verwaltung@example.invalid' ) );
+		$overview = static function (): string {
+			ob_start();
+			DashboardPage::render();
+			return (string) ob_get_clean();
+		};
+		$link     = '/<a\b[^>]* href="' . preg_quote( esc_url( SeasonPage::url() ), '/' ) . '"[^>]*>Saison planen<\/a>/';
+
+		self::assertMatchesRegularExpression( $link, $overview() );
+		self::assertStringContainsString( '<h2>1. Saison anlegen</h2>', SeasonPage::html( 0, 0, null ) );
+
+		( new Seeder( $this->db ) )->season( '2027-28', 'planned' );
+		self::assertMatchesRegularExpression( $link, $overview() );
+		self::assertStringContainsString( 'Neuen Club anlegen', SeasonPage::html( 0, 0, null ) );
+	}
 
 	public function test_form_fields_have_unique_ids_when_a_fixture_appears_twice(): void {
 		$league  = new League( $this->db, wp_date( 'Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS ) );

@@ -55,7 +55,8 @@ final class AdminPage {
 		$out    = '<div class="wrap ttl-tk"><h1>' . esc_html__( 'Spielbetrieb: Ranglistenturnier', 'ttleague' ) . '</h1>' . DashboardPage::notice( $flash );
 		$season = $repo->active_season_id();
 		if ( null === $season ) {
-			return $out . '<p>' . esc_html__( 'Es gibt keine aktive Saison.', 'ttleague' ) . '</p></div>';
+			return $out . '<p>' . esc_html__( 'Es gibt keine aktive Saison. Sobald die Saison freigegeben ist, kannst du hier das Ranglistenturnier einrichten.', 'ttleague' )
+				. ' ' . Tk::season_link( __( 'Zur Saisonplanung', 'ttleague' ) ) . '</p></div>';
 		}
 		$competition = $repo->competition_of_season( $season );
 		if ( null === $competition ) {
