@@ -4,9 +4,13 @@ Alle nennenswerten Änderungen an ttleague werden hier festgehalten.
 
 ## Unveröffentlicht
 
+- Das Spielerprofil erklärt den Unterschied zwischen Wertungszahl und offizieller Saisonklassierung. Der Wertungsverlauf bündelt Partien nach Begegnung, zeigt Partiedetails im Tooltip und lässt das Zeitfenster verschieben; Doppel fliessen gemäss der Saisongewichtung ein (Standard: Einzelwertung).
+- Das persönliche Kalender-Abo eines Spielers enthält das Stammteam, eigene Cup- und Ranglistentermine sowie gezielt eingetragene Ersatzeinsätze statt ganzer fremder Teamspielpläne. Auf der Mannschaftsseite erscheint das Kalender-Abo als kompakte, aufklappbare Zeile unter dem Spielplan.
+- Mannschaftsseiten zeigen frühere Podestplätze aus abgeschlossenen Meisterschaften mit Link zur Abschlusstabelle.
 - Die Spielbetriebsübersicht zeigt Listen mit Einträgen zuerst. Aus «Mein Bereich» erreichen auch Administratoren ohne Spielerprofil direkt die Verwaltung.
 - Die Saisonplanung führt bei einer neuen Saison zur Aufnahme des ersten Clubs. Fehlende Voraussetzungen für die Freigabe verlinken auf den passenden Bearbeitungsschritt.
 - Bei zurückgegebenen Clubmeldungen sehen die TK und der Club, wer nach Meldeschluss Korrekturen vornehmen kann. Fehlt dem Club ein aktiver TK-Chef, weist die Meldung auf den fehlenden Empfänger hin.
+- Neues Handbuch für Captains und Technische Kommission unter `docs/spielbetrieb.md`.
 
 ## 0.2.0
 

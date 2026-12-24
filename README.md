@@ -23,7 +23,7 @@ Version 0.2.0 lässt sich als WordPress-Plugin-ZIP installieren. Das Paket funkt
 | `src/Frontend/`, `src/ReadModel/`, `blocks/`, `assets/` | Öffentliche Darstellung: Routing, Seiten, Blöcke, Shortcodes |
 | `src/Cli/` | WP-CLI-Befehle (`wp ttleague …`) |
 | `tests/` | PHPUnit: Unit-Tests ohne WordPress, Integrationstests gegen MariaDB/MySQL, WordPress-Tests mit wp-phpunit |
-| `docs/` | Datenmodell und Konventionen, Entwicklung |
+| `docs/` | Datenmodell, Konventionen, Entwicklung und [Handbuch für Captains und TK](docs/spielbetrieb.md) |
 
 ## Theme
 
